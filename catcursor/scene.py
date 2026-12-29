@@ -3,6 +3,36 @@ import random
 from functools import lru_cache
 
 from .drawing import Raster, rgba
+from .soft import SoftCanvas
+
+
+@lru_cache(maxsize=4)
+def nursery(width, height):
+    """Pink nebula with a deep-blue birth portal; vehicles animate separately."""
+    p = SoftCanvas(450, 120, 1)
+    for y in range(120):
+        for x in range(450):
+            t = y/119
+            base = (255-8*t, 239-10*t, 247+5*t)
+            glow = math.exp(-(((x-225)/83)**2+((y-68)/62)**2))*.78
+            blue = (54, 74, 143)
+            rgb = tuple(round(a*(1-glow)+b*glow) for a, b in zip(base, blue))
+            p.raster.dot(x, y, rgb)
+    for radius, color in ((49, "b2beec"), (44, "c1ccf4"), (37, "9aaee1")):
+        points = [(225+math.cos(i/120*math.tau)*radius,
+                   66+math.sin(i/120*math.tau)*radius*.77) for i in range(121)]
+        p.line(points, color, .22)
+    p.oval(225, 103, 59, 6, "b4b3dd")
+    p.oval(225, 101, 51, 5, "d8d4f3")
+    p.oval(225, 100, 42, 3.4, "f6e9fa")
+    rand = random.Random(102)
+    for _ in range(48):
+        x, y = rand.randrange(16, 434), rand.randrange(25, 108)
+        p.oval(x, y, .4+rand.random()*.5, .4+rand.random()*.5, "fff4ff")
+    for x, y in ((145, 35), (291, 48), (175, 89), (280, 97), (333, 64)):
+        p.line([(x-2, y), (x+2, y)], "fcf2ff", .18)
+        p.line([(x, y-2), (x, y+2)], "fcf2ff", .18)
+    return p.image(width, height)
 
 
 def _cloud(p, x, y, size):

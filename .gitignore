@@ -9,3 +9,10 @@ build/
 !.env.example
 *.pem
 *.key
+ios/build/
+ios/DerivedData/
+**/xcuserdata/
+*.xcuserstate
+/CatCursor
+# Windows Git treats names without case sensitivity; keep the source package.
+!/catcursor/

@@ -2,8 +2,11 @@ import sys
 
 
 def main():
+    if sys.platform.startswith("linux"):
+        from catcursor.linux_app import main as linux_main
+        return linux_main(sys.argv[1:])
     if sys.platform != "win32":
-        print("Cat Cursor 需要 Windows 10 或 Windows 11。", file=sys.stderr)
+        print("桌面版支持 Windows / Linux；iOS 请使用 ios 目录中的 Xcode 工程。", file=sys.stderr)
         return 1
     from catcursor import native as win
     win.enable_dpi()

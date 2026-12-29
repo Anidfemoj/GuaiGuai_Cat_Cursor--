@@ -6,9 +6,11 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Optional, Tuple
 
+from .catalog import PET_COUNT
+
 Point = Tuple[int, int]
 Bounds = Tuple[int, int, int, int]
-CAT_WIDTHS = (40, 64, 88)
+CAT_WIDTHS = (48, 80, 112)
 CURSOR_WIDTHS = (28, 36, 48)
 SPEEDS = (430, 850, 1460)
 
@@ -22,12 +24,13 @@ class Settings:
     cursor_size: int = 1
     style: str = "paw"
     hearts: bool = True
+    wheel_fx: bool = True
 
     @classmethod
     def load(cls, path: Path):
-        allowed = dict(mode=("follow", "cursor"), skin=range(4), cat_size=range(3),
+        allowed = dict(mode=("follow", "cursor"), skin=range(PET_COUNT), cat_size=range(3),
                        speed=range(3), cursor_size=range(3), style=("paw", "face"),
-                       hearts=(True, False))
+                       hearts=(True, False), wheel_fx=(True, False))
         result = cls()
         try:
             raw = json.loads(path.read_text("utf-8"))
@@ -72,6 +75,24 @@ class Pose:
     moving: bool
 
 
+class Gestures:
+    """Immediate single press; upgrade the second press using Windows' limits."""
+    def __init__(self, interval=.5, distance=(4, 4)):
+        self.interval, self.distance = interval, distance
+        self.reset()
+
+    def reset(self):
+        self.last = None
+        self.point = (0, 0)
+
+    def press(self, now, point):
+        double = (self.last is not None and 0 <= now-self.last <= self.interval
+                  and all(abs(a-b) <= limit for a, b, limit in
+                          zip(point, self.point, self.distance)))
+        self.last, self.point = (None if double else now), point
+        return "grab" if double else "swipe"
+
+
 class Chase:
     def __init__(self):
         self.last: Optional[float] = None
@@ -83,13 +104,24 @@ class Chase:
         self.last_motion = 0.
         self.jump = -1.
         self.anchor = None
+        self.action = None
+        self.action_at = -10.
 
     def reset(self):
         self.last = self.monitor = self.anchor = None
         self.jump = -1.
+        self.action = None
+
+    def react(self, now, action):
+        if action not in ("swipe", "grab", "curl"):
+            raise ValueError("未知的萌宠动作")
+        self.action, self.action_at = action, now
+        self.last_motion = now
+        if action == "grab":
+            self.jump = now
 
     def step(self, now: float, target: Point, bounds: Bounds,
-             width: int, speed: float, click: bool = False) -> Pose:
+             width: int, speed: float, click: bool = False, gesture=None) -> Pose:
         px, py = target
         x0, y0, x1, y1 = bounds
         height = round(width * .9)
@@ -121,10 +153,12 @@ class Chase:
             self.x, self.y = tx, ty
             self.jump = -1.
             self.last_motion = now
+            if self.action and now-self.action_at > 1.16:
+                self.action = None
         if self.anchor is None or math.dist(self.anchor, target) >= 3:
             self.anchor, self.last_motion = target, now
-        if click:
-            self.jump = self.last_motion = now
+        if gesture is not None or click:
+            self.react(now, gesture or "swipe")
         dx, dy = tx-self.x, ty-self.y
         distance = math.hypot(dx, dy)
         if distance > 1:
@@ -137,25 +171,31 @@ class Chase:
             self.x, self.y = tx, ty
 
         running = distance > width*.105
-        elapsed = now - self.jump
-        jumping = 0 <= elapsed < .43
+        elapsed = now - self.action_at
+        duration = {"swipe": .52, "grab": .78, "curl": 1.16}.get(self.action, 0)
+        reacting = 0 <= elapsed < duration
+        jumping = reacting and self.action == "grab"
         idle = max(0., now - self.last_motion)
-        if running:
+        if reacting:
+            state = self.action
+            phase = min(11, int(elapsed/duration*12))
+        elif running:
             self.last_motion = now
-            state = "leap" if jumping else "run"
-            phase = int(self.stride) % 8
-        elif jumping:
-            state, phase = "pounce", 0
+            state = "run"
+            phase = int(self.stride) % 12
         elif idle > 6:
-            state, phase = "sleep", int(idle * 3.2) % 8
+            state = "drool" if 8.5 < idle % 14 < 10.4 else "sleep"
+            phase = int(idle * 3.2) % 12
+        elif idle > 3.3:
+            state, phase = "loaf", int(idle * 3.2) % 12
         else:
             state = "blink" if 2.15 < idle % 2.9 < 2.32 else "sit"
-            phase = int(idle * 5) % 8
-        lift = math.sin(math.pi * elapsed / .43) * height * .39 if jumping else 0
+            phase = int(idle * 5) % 12
+        lift = math.sin(math.pi * elapsed / .78) * height * .30 if jumping else 0
         x = round(clamp(self.x-width/2, x0, x1-width))
         y = round(clamp(self.y-height/2-lift, y0, y1-height))
         left = dx < 0 if running and abs(dx) > width*.1 else side < 0
-        return Pose(x, y, state, phase, left, running or jumping or distance > 1)
+        return Pose(x, y, state, phase, left, running or reacting or distance > 1)
 
 
 class ClickEffect:
@@ -182,3 +222,30 @@ class ClickEffect:
         strength = min(1., t*12 + .35, (1-t)*2.6)
         return (round(clamp(x, left, right-size)), round(clamp(y, top, bottom-size)),
                 size, round(strength*255))
+
+
+class MagicEffect:
+    def __init__(self):
+        self.start = -10.
+        self.center = (0, 0)
+        self.bounds = (0, 0, 0, 0)
+        self.scale = 1.
+        self.direction = 1
+
+    def press(self, now, center, bounds, scale, direction=1):
+        self.start, self.center, self.bounds = now, center, bounds
+        self.scale, self.direction = scale, 1 if direction >= 0 else -1
+
+    def frame(self, now):
+        progress = (now-self.start)/1.32
+        if not 0 <= progress < 1:
+            return None
+        l, t, r, b = self.bounds
+        size = min(round(200*self.scale), r-l, b-t)
+        x, y = self.center
+        alpha = round(255*min(1., progress*8+.5, (1-progress)*4))
+        phase = int(progress*24) % 24
+        if self.direction < 0:
+            phase = 23-phase
+        return (round(clamp(x-size/2, l, r-size)),
+                round(clamp(y-size/2, t, b-size)), size, phase, alpha)

@@ -1,18 +1,19 @@
 import math
 import tkinter as tk
+from collections import OrderedDict
 from functools import lru_cache
 
 from .drawing import Image, rgba
 from .model import clamp
 
-PAPER = "#fffaf4"
+PAPER = "#fff5fa"
 WHITE = "#ffffff"
-INK = "#392f39"
-MUTED = "#776e70"
-BORDER = "#e7ded7"
-ACCENT = "#e75432"
-ACTIVE = "#ff8254"
-TINT = "#fff0e4"
+INK = "#51415d"
+MUTED = "#978299"
+BORDER = "#f0dce9"
+ACCENT = "#cb729f"
+ACTIVE = "#dfa0c2"
+TINT = "#fce8f3"
 
 
 @lru_cache(maxsize=128)
@@ -40,7 +41,7 @@ class Board(tk.Canvas):
         self.scale = scale
         super().__init__(master, width=self.px(width), height=self.px(height),
                          bg=PAPER, highlightthickness=0, bd=0, takefocus=1)
-        self.photos = {}
+        self.photos = OrderedDict()
         self.buttons = {}
         self.hover = self.pressed = self.focused = None
         self.bind("<Motion>", self._move)
@@ -60,6 +61,9 @@ class Board(tk.Canvas):
     def photo(self, picture):
         if picture not in self.photos:
             self.photos[picture] = tk.PhotoImage(master=self, data=picture.png(), format="png")
+            if len(self.photos) > 512:
+                self.photos.popitem(last=False)
+        self.photos.move_to_end(picture)
         return self.photos[picture]
 
     def picture(self, x, y, image, anchor="center", **opts):
@@ -137,6 +141,7 @@ class Board(tk.Canvas):
         if self.focused in self.buttons:
             self.buttons[self.focused][1]()
         return "break"
+
 
     def on_background(self, event):
         pass

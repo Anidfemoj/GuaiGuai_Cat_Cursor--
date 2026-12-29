@@ -1,0 +1,33 @@
+name: Platform checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb libx11-6 libxext6 libxi6 xcompmgr
+      - name: Run Windows tests
+        if: runner.os == 'Windows'
+        run: python -B -m unittest discover -s tests -v
+      - name: Run Linux tests with compositor
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1440x1000x24 +extension COMPOSITE' sh -c 'xcompmgr & sleep 1; python -B -m unittest discover -s tests -v'
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS Simulator app
+        run: xcodebuild -project ios/GuaiGuaiPets.xcodeproj -scheme GuaiGuaiPets -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

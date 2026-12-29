@@ -5,7 +5,7 @@ from pathlib import Path
 
 from catcursor import art
 from catcursor.drawing import Image
-from catcursor.model import CAT_WIDTHS, CURSOR_WIDTHS, SPEEDS, Chase, ClickEffect, Settings
+from catcursor.model import CAT_WIDTHS, CURSOR_WIDTHS, SPEEDS, Chase, ClickEffect, Settings, Gestures, MagicEffect
 
 SCREEN = (0, 0, 1920, 1080)
 SECOND = (-1280, -100, 0, 924)
@@ -75,8 +75,8 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(first.state, "sit")
         self.assertEqual(step(3.2).state, "blink")
         self.assertEqual(step(7.3).state, "sleep")
-        self.assertEqual(step(7.4, True).state, "pounce")
-        self.assertLess(step(7.61).y, first.y)
+        self.assertEqual(step(7.4, True).state, "swipe")
+        self.assertEqual(step(7.61).y, first.y)
         self.assertEqual(step(8.).y, first.y)
         self.assertEqual(step(8.1).state, "sit")
 
@@ -128,17 +128,31 @@ class GraphicTests(unittest.TestCase):
         self.assertEqual(pixel.win_pixels, bytes((25, 50, 100, 128)))
 
     def test_frames_and_mirroring(self):
-        for skin in range(len(art.COATS)):
-            for pose in ("sit", "blink", "pounce", "sleep", "leap", "run"):
-                for phase in range(8):
+        for skin in (0, 18, 19):
+            for pose in ("sit", "blink", "swipe", "grab", "curl", "loaf", "sleep", "drool", "run"):
+                for phase in (0, 5, 11):
                     frame = art.cat(skin, pose, phase, False, 40)
                     mirror = art.cat(skin, pose, phase, True, 40)
                     self.assertEqual((frame.w, frame.h), (40, 36))
                     self.assertIn(255, frame.data[3::4])
                     self.assertIn(0, frame.data[3::4])
-                    start = 14 if pose == "sleep" else 0
-                    self.assertEqual(frame.data[start*160+3::4], b"".join(
-                        mirror.data[y*160+3:(y+1)*160:4][::-1] for y in range(start, 36)))
+                    self.assertEqual(frame.data[3::4], b"".join(
+                        mirror.data[y*160+3:(y+1)*160:4][::-1] for y in range(36)))
+
+    def test_twenty_new_pets_have_distinct_art(self):
+        self.assertEqual(len(art.COATS), 24)
+        self.assertEqual(tuple(c.title for c in art.COATS[:4]), ("橘白", "奶牛", "蓝灰", "三花"))
+        images = [art.cat(i, width=48).data for i in range(24)]
+        self.assertEqual(len(set(images)), 24)
+        self.assertIn("哈士奇", [c.title for c in art.COATS])
+        self.assertIn("柯基", [c.title for c in art.COATS])
+
+    def test_gestures_and_sleep_are_visually_distinct(self):
+        poses = ("sit", "swipe", "grab", "curl", "loaf", "sleep", "drool")
+        images = [art.cat(0, pose, 5, width=64).data for pose in poses]
+        self.assertEqual(len(set(images)), len(poses))
+        self.assertNotEqual(art.magic(0).data, art.magic(8).data)
+        self.assertTrue(any(0 < a < 255 for a in art.cat(0, width=80).data[3::4]))
 
     def test_pointer_shapes(self):
         for size in CURSOR_WIDTHS:

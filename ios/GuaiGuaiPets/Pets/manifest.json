@@ -1,0 +1,163 @@
+{
+  "version": "1.0.2",
+  "columns": 12,
+  "cell_width": 128,
+  "cell_height": 115,
+  "states": [
+    "sit",
+    "run",
+    "blink",
+    "swipe",
+    "grab",
+    "curl",
+    "loaf",
+    "sleep",
+    "drool"
+  ],
+  "pets": [
+    {
+      "id": 0,
+      "name": "橘白",
+      "kind": "cat",
+      "atlas": "pet_00.png"
+    },
+    {
+      "id": 1,
+      "name": "奶牛",
+      "kind": "cat",
+      "atlas": "pet_01.png"
+    },
+    {
+      "id": 2,
+      "name": "蓝灰",
+      "kind": "cat",
+      "atlas": "pet_02.png"
+    },
+    {
+      "id": 3,
+      "name": "三花",
+      "kind": "cat",
+      "atlas": "pet_03.png"
+    },
+    {
+      "id": 4,
+      "name": "美短银虎斑",
+      "kind": "cat",
+      "atlas": "pet_04.png"
+    },
+    {
+      "id": 5,
+      "name": "英短蓝白",
+      "kind": "cat",
+      "atlas": "pet_05.png"
+    },
+    {
+      "id": 6,
+      "name": "金渐层",
+      "kind": "cat",
+      "atlas": "pet_06.png"
+    },
+    {
+      "id": 7,
+      "name": "银渐层",
+      "kind": "cat",
+      "atlas": "pet_07.png"
+    },
+    {
+      "id": 8,
+      "name": "布偶",
+      "kind": "fluffy",
+      "atlas": "pet_08.png"
+    },
+    {
+      "id": 9,
+      "name": "暹罗",
+      "kind": "cat",
+      "atlas": "pet_09.png"
+    },
+    {
+      "id": 10,
+      "name": "白波斯",
+      "kind": "fluffy",
+      "atlas": "pet_10.png"
+    },
+    {
+      "id": 11,
+      "name": "黑猫",
+      "kind": "cat",
+      "atlas": "pet_11.png"
+    },
+    {
+      "id": 12,
+      "name": "奶油卷耳",
+      "kind": "fold",
+      "atlas": "pet_12.png"
+    },
+    {
+      "id": 13,
+      "name": "狸花",
+      "kind": "cat",
+      "atlas": "pet_13.png"
+    },
+    {
+      "id": 14,
+      "name": "玳瑁",
+      "kind": "cat",
+      "atlas": "pet_14.png"
+    },
+    {
+      "id": 15,
+      "name": "缅因",
+      "kind": "fluffy",
+      "atlas": "pet_15.png"
+    },
+    {
+      "id": 16,
+      "name": "德文卷毛",
+      "kind": "devon",
+      "atlas": "pet_16.png"
+    },
+    {
+      "id": 17,
+      "name": "异瞳白猫",
+      "kind": "cat",
+      "atlas": "pet_17.png"
+    },
+    {
+      "id": 18,
+      "name": "哈士奇",
+      "kind": "husky",
+      "atlas": "pet_18.png"
+    },
+    {
+      "id": 19,
+      "name": "柯基",
+      "kind": "corgi",
+      "atlas": "pet_19.png"
+    },
+    {
+      "id": 20,
+      "name": "柴犬",
+      "kind": "shiba",
+      "atlas": "pet_20.png"
+    },
+    {
+      "id": 21,
+      "name": "萨摩耶",
+      "kind": "samoyed",
+      "atlas": "pet_21.png"
+    },
+    {
+      "id": 22,
+      "name": "金毛",
+      "kind": "retriever",
+      "atlas": "pet_22.png"
+    },
+    {
+      "id": 23,
+      "name": "边境牧羊犬",
+      "kind": "collie",
+      "atlas": "pet_23.png"
+    }
+  ]
+}

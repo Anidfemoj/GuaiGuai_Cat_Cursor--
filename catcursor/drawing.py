@@ -43,6 +43,41 @@ class Image:
         return Image(width, height, b"".join(
             lines[int((y + .5) * self.h / height)] for y in range(height)))
 
+    def smooth_scaled(self, width, height=None):
+        """Alpha-aware filtering for the soft 1.0.2 artwork."""
+        width = max(1, round(width))
+        height = max(1, round(height or width*self.h/self.w))
+        if (width, height) == (self.w, self.h):
+            return self
+        xs = []
+        for x in range(width):
+            sx = max(0., min(self.w-1., (x+.5)*self.w/width-.5))
+            ix = int(sx)
+            xs.append((ix, min(ix+1, self.w-1), sx-ix))
+        out = bytearray(width*height*4)
+        for y in range(height):
+            sy = max(0., min(self.h-1., (y+.5)*self.h/height-.5))
+            iy, fy = int(sy), sy-int(sy)
+            row0, row1 = iy*self.w*4, min(iy+1, self.h-1)*self.w*4
+            for x, (ix, jx, fx) in enumerate(xs):
+                samples = ((row0+ix*4, (1-fx)*(1-fy)), (row0+jx*4, fx*(1-fy)),
+                           (row1+ix*4, (1-fx)*fy), (row1+jx*4, fx*fy))
+                alpha = sum(self.data[i+3]*weight for i, weight in samples)
+                index = (y*width+x)*4
+                out[index+3] = round(alpha)
+                if alpha:
+                    for channel in range(3):
+                        out[index+channel] = min(255, round(sum(
+                            self.data[i+channel]*self.data[i+3]*weight
+                            for i, weight in samples)/alpha))
+        return Image(width, height, bytes(out))
+
+    def mirrored(self):
+        stride = self.w*4
+        return Image(self.w, self.h, b"".join(
+            b"".join(self.data[y+x:y+x+4] for x in range(stride-4, -1, -4))
+            for y in range(0, len(self.data), stride)))
+
     def png(self):
         def chunk(tag, payload):
             return (struct.pack(">I", len(payload)) + tag + payload +
@@ -68,6 +103,19 @@ class Raster:
     def dot(self, x, y, color):
         if 0 <= x < self.w and 0 <= y < self.h:
             self.rows[y][x] = rgba(color)
+
+    def blend(self, x, y, color):
+        if not (0 <= x < self.w and 0 <= y < self.h):
+            return
+        front = rgba(color)
+        if front[3] == 255:
+            self.rows[y][x] = front
+        elif front[3]:
+            back = self.rows[y][x]
+            f = front[3]/255
+            a = front[3] + back[3]*(1-f)
+            self.rows[y][x] = tuple(round((front[k]*front[3]+back[k]*back[3]*(1-f))/a)
+                                    for k in range(3)) + (round(a),)
 
     def rect(self, x0, y0, x1, y1, color):
         x0, x1 = max(0, x0), min(self.w - 1, x1)

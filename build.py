@@ -1,4 +1,5 @@
 import sys
+import os
 import tempfile
 from pathlib import Path
 
@@ -23,8 +24,8 @@ def write_version(path):
 
 
 def build():
-    if sys.platform != "win32":
-        raise SystemExit("请在 Windows 上运行 build.py。")
+    if sys.platform not in ("win32", "linux"):
+        raise SystemExit("桌面版请在 Windows / Linux 构建；iOS 使用 ios 目录中的 Xcode 工程。")
     try:
         import PyInstaller.__main__ as packager
     except ImportError as exc:
@@ -34,18 +35,19 @@ def build():
     icon.write_bytes(app_icon())
     with tempfile.TemporaryDirectory(prefix="catcursor-build-") as directory:
         version = Path(directory) / "version.txt"
-        write_version(version)
-        packager.run([
+        options = [
             "--onefile", "--windowed", "--noupx", "--noconfirm",
-            "--name", "CatCursor", "--icon", str(icon),
-            "--version-file", str(version),
-            "--add-data", str(icon) + ";assets",
-            "--add-data", str(ROOT / "licenses") + ";licenses",
+            "--name", "CatCursor",
+            "--add-data", str(icon) + os.pathsep + "assets",
+            "--add-data", str(ROOT / "licenses") + os.pathsep + "licenses",
             "--distpath", str(ROOT),
             "--workpath", str(Path(directory) / "work"),
             "--specpath", directory,
-            str(ROOT / "main.py"),
-        ])
+        ]
+        if sys.platform == "win32":
+            write_version(version)
+            options.extend(["--icon", str(icon), "--version-file", str(version)])
+        packager.run(options + [str(ROOT / "main.py")])
 
 
 if __name__ == "__main__":
