@@ -1,0 +1,11 @@
+.idea/
+.venv/
+.buildenv/
+__pycache__/
+*.py[cod]
+build/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
